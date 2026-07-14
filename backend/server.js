@@ -108,11 +108,31 @@ const startServer = async () => {
     await sequelize.sync({ force: false });
     logger.info('Database models synced.');
 
+    // Auto-seed if database is empty (no users found)
+    const { User } = require('./models');
+    const userCount = await User.count();
+    if (userCount === 0) {
+      logger.info('No users found in database. Spawning auto-seed script...');
+      const { exec } = require('child_process');
+      await new Promise((resolve, reject) => {
+        exec('node seeders/seed.js', { cwd: __dirname }, (error, stdout, stderr) => {
+          if (error) {
+            logger.error(`Database seeding failed: ${error.message}`);
+            logger.error(`Seeding stderr: ${stderr}`);
+            reject(error);
+          } else {
+            logger.info(`Database seeded successfully:\n${stdout}`);
+            resolve();
+          }
+        });
+      });
+    }
+
     app.listen(PORT, () => {
       logger.info(`Server is running on port ${PORT}`);
     });
   } catch (error) {
-    logger.error('Unable to sync database or start the server:', error);
+    logger.error('Unable to sync/seed database or start the server:', error);
     process.exit(1);
   }
 };
