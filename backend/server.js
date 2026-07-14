@@ -84,11 +84,26 @@ app.use((err, req, res, next) => {
 
 // Start Server & Sync Database
 const startServer = async () => {
-  try {
-    // Database connection test
-    await sequelize.authenticate();
-    logger.info('Database connection established successfully.');
+  let retries = 5;
+  while (retries > 0) {
+    try {
+      // Database connection test
+      await sequelize.authenticate();
+      logger.info('Database connection established successfully.');
+      break;
+    } catch (err) {
+      retries -= 1;
+      logger.warn(`Database connection failed. Retries remaining: ${retries}. Error: ${err.message}`);
+      if (retries === 0) {
+        logger.error('Unable to connect to the database after maximum retries. Exiting.');
+        process.exit(1);
+      }
+      // Wait for 3 seconds before next retry
+      await new Promise(resolve => setTimeout(resolve, 3000));
+    }
+  }
 
+  try {
     // Sync database (Note: In production we use migrations, force: false is safe for regular starts)
     await sequelize.sync({ force: false });
     logger.info('Database models synced.');
@@ -97,7 +112,7 @@ const startServer = async () => {
       logger.info(`Server is running on port ${PORT}`);
     });
   } catch (error) {
-    logger.error('Unable to connect to the database or start the server:', error);
+    logger.error('Unable to sync database or start the server:', error);
     process.exit(1);
   }
 };
