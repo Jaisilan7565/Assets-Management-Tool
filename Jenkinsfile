@@ -1,7 +1,20 @@
 pipeline {
     agent any
 
+    options {
+        // Run checkout as a normal stage so that, if it fails, the post
+        // steps still execute on the agent (with a workspace) instead of
+        // failing with "Required context class hudson.FilePath is missing".
+        skipDefaultCheckout()
+    }
+
     stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
         stage('Environment Check') {
             steps {
                 echo 'Checking Docker and Compose versions...'
