@@ -24,7 +24,8 @@ import {
   Pencil,
   FileImage,
   Upload,
-  User
+  User,
+  Laptop
 } from 'lucide-react';
 
 const CATEGORY_SPECS = {
